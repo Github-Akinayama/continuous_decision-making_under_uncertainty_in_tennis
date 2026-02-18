@@ -34,6 +34,7 @@
 #install.packages("MASS", dependencies = TRUE)
 #install.packages("lme4", dependencies = TRUE)
 #install.packages("lmtest", dependencies = TRUE)
+#install.packages("patchwork", dependencies = TRUE)
 
 library(car)
 library(ggplot2)
@@ -48,6 +49,7 @@ library(dplyr)
 library(MASS)
 library(lme4)
 library(lmtest)
+library(patchwork)
 
 
 #2. Function ----
@@ -90,9 +92,9 @@ data_all$correct_response <- ifelse(data_all$correct_response == "1", 1,
 data_all$correct_response
 
 data_all$splitstep_performed_com_5cm_below_max <- ifelse(data_all$splitstep_performed_com_5cm_below_max == "1", 1,
-                                    ifelse(data_all$splitstep_performed_com_5cm_below_max == "0", 0,
-                                           ifelse(data_all$splitstep_performed_com_5cm_below_max == "TRUE", TRUE,
-                                                  ifelse(data_all$splitstep_performed_com_5cm_below_max == "FALSE", FALSE, NA))))
+                                                         ifelse(data_all$splitstep_performed_com_5cm_below_max == "0", 0,
+                                                                ifelse(data_all$splitstep_performed_com_5cm_below_max == "TRUE", TRUE,
+                                                                       ifelse(data_all$splitstep_performed_com_5cm_below_max == "FALSE", FALSE, NA))))
 data_all$splitstep_performed_com_5cm_below_max
 
 #create a new column congruent_number
@@ -156,9 +158,9 @@ data_all_right_correct_response <- filter(data_all, correct_response == 1 & side
 data_neutral_correct_response <- filter(data_neutral, correct_response == 1)
 data_neutral_hit <- filter(data_neutral, hit_true_false == 1)
 data_all_split_performed_true <- filter(data_all, 
-                                   splitstep_performed_com_5cm_below_max == 1)
+                                        splitstep_performed_com_5cm_below_max == 1)
 data_all_split_performed_false <- filter(data_all, 
-                                        splitstep_performed_com_5cm_below_max == 0)
+                                         splitstep_performed_com_5cm_below_max == 0)
 
 #split step actions
 data_all_split_Step_starts <- filter(data_all, 
@@ -168,12 +170,12 @@ data_all_time_of_lateral_movement_initiation <- filter(data_all,
                                                        !is.na(lateral_movement_initiation) &
                                                          lateral_movement_initiation > -0.3)
 data_all_hit_time <- filter(data_all,
-                              !is.na(hit_time))
+                            !is.na(hit_time))
 
 
 #hit rate
 length(data_all$trial) #3345 overall correct respons (959+953)/3345=57.2%
-                      #overall hit rate (730+822)/3345=46.4%
+#overall hit rate (730+822)/3345=46.4%
 length(data_all_left_correct_response$trial) #959 (959/953*57.2= 57.6%)
 length(data_all_right_correct_response$trial) #953 (953/959*57.2= 56.8%)
 length(data_all_left_hit$trial) #730 (46.4*730/822=41.2%)
@@ -375,7 +377,54 @@ neutral_incorrect <- data.frame(
 
 # Plot the mean development of side tendency over time
 
-plot <- ggplot() + 
+# helper function to get the column name based on the time in ms
+get_col_name <- function(ms) {
+  formatted_num <- sprintf("%03d", abs(ms))
+  prefix <- ifelse(ms < 0, "minus_", "")
+  return(paste0("side_tendency_", prefix, formatted_num))
+}
+
+# Prepare mean and SEM for the three timepoints of special interest (-100 ms, 200 ms, 500 ms)
+analyze_timepoint <- function(time_ms) {
+  col_name <- get_col_name(time_ms)
+  
+  get_cond_stats <- function(df, cond, corr, invert=FALSE) {
+    if(!col_name %in% names(df)) return(NULL)
+    
+    vals <- df[[col_name]]
+    vals <- vals[!is.na(vals)] 
+    if(invert) vals <- -vals
+    
+    n <- length(vals)
+    mean_val <- mean(vals)
+    sem_val <- sd(vals) / sqrt(n)
+    
+    data.frame(
+      Time = paste0(time_ms, " ms"),
+      Condition = cond,
+      Correctness = corr,
+      # Create a unique ID for all 6 cases
+      Group_ID = paste(cond, corr, sep="_"), 
+      Mean = mean_val,
+      SEM = sem_val
+    )
+  }
+  
+  rbind(
+    get_cond_stats(data_tendency_congruent_correct, "Congruent", "Correct", F),
+    get_cond_stats(data_tendency_congruent_incorrect, "Congruent", "Incorrect", F),
+    get_cond_stats(data_tendency_incongruent_correct, "Incongruent", "Correct", T),
+    get_cond_stats(data_tendency_incongruent_incorrect, "Incongruent", "Incorrect", T),
+    get_cond_stats(data_tendency_neutral_correct, "Neutral", "Correct", F),
+    get_cond_stats(data_tendency_neutral_incorrect, "Neutral", "Incorrect", F)
+  )
+}
+
+# Merge data
+plot_data <- rbind(analyze_timepoint(-100), analyze_timepoint(200), analyze_timepoint(500))
+
+
+plot_lines <- ggplot() + 
   geom_line(data = congruent_correct, 
             aes(x = time, y = side_tendency, color = "Congruent/Correct", linetype = "Congruent/Correct"), size = 1.5) +
   geom_line(data = congruent_incorrect, 
@@ -388,10 +437,9 @@ plot <- ggplot() +
             aes(x = time, y = side_tendency, color = "Neutral/Correct", linetype = "Neutral/Correct"), size = 1.5) +
   geom_line(data = neutral_incorrect, 
             aes(x = time, y = side_tendency, color = "Neutral/Incorrect", linetype = "Neutral/Incorrect"), size = 1.5) +
-  # Add vertical black lines at key x positions
+  
   geom_vline(xintercept = c(-1, 466, 620, 1000), color = "black", linetype = "solid", size = 1) +
   
-  # Add annotations for the vertical lines
   annotate("text", x = -1, y = 100, 
            label = "Serve", angle = 90, vjust = -0.5, hjust = 0.3, size = 8) +
   annotate("text", x = 466, y = 100, 
@@ -401,27 +449,20 @@ plot <- ggplot() +
   annotate("text", x = 1000, y = 100, 
            label = "Return", angle = 90, vjust = -0.5, hjust = 0.4, size = 8) +
   
-  # Define color and linetype mappings
   scale_color_manual(values = c(
-    "Congruent/Correct" = "blue", 
-    "Congruent/Incorrect" = "blue", 
-    "Incongruent/Correct" = "red", 
-    "Incongruent/Incorrect" = "red",
-    "Neutral/Correct" = "green",
-    "Neutral/Incorrect" = "green"
+    "Congruent/Correct" = "blue", "Congruent/Incorrect" = "blue", 
+    "Incongruent/Correct" = "red", "Incongruent/Incorrect" = "red",
+    "Neutral/Correct" = "green", "Neutral/Incorrect" = "green"
   )) +
   
   scale_linetype_manual(values = c(
-    "Congruent/Correct" = "solid", 
-    "Congruent/Incorrect" = "dotted", 
-    "Incongruent/Correct" = "solid", 
-    "Incongruent/Incorrect" = "dotted",
-    "Neutral/Correct" = "solid",
-    "Neutral/Incorrect" = "dotted"
+    "Congruent/Correct" = "solid", "Congruent/Incorrect" = "dotted", 
+    "Incongruent/Correct" = "solid", "Incongruent/Incorrect" = "dotted",
+    "Neutral/Correct" = "solid", "Neutral/Incorrect" = "dotted"
   )) +
   
   labs(
-    title = "", 
+    title = "A: Continuous Time Course of Weight Shift", 
     x = "Time to Serve (ms)", 
     y = "Weight Shift (cm)", 
     color = "Condition", 
@@ -430,23 +471,91 @@ plot <- ggplot() +
   
   theme_minimal() +
   theme(
-    legend.position = "right",   
-    panel.grid = element_blank(),  
+    legend.position = "right",    
+    panel.grid = element_blank(), 
     axis.line = element_line(size=1),    
     axis.ticks = element_line(size=1),
-    text = element_text(size = 26),         
+    text = element_text(size = 26),          
     axis.text = element_text(size = 26, face = "plain", color = "black"),    
-    axis.title = element_text(size = 26, face = "plain", color = "black"),   
-    legend.text = element_text(size = 26, margin = margin(b = 15)),  
+    axis.title = element_text(size = 26, face = "plain", color = "black"),    
+    legend.text = element_text(size = 26, margin = margin(b = 15, l = 15)), 
     legend.title = element_blank(),
-    legend.spacing.x = unit(1, "cm"),   
-    legend.key.width = unit(1.5, "cm")   
+    legend.spacing.x = unit(0.5, "cm"), 
+    legend.key.width = unit(1.5, "cm"),
+    plot.margin = margin(t = 40, r = 10, b = 10, l = 10, unit = "pt")
+  ) +
+  coord_cartesian(clip = "off")
+
+legend_labels <- c(
+  "Congruent/Correct", "Congruent/Incorrect",
+  "Incongruent/Correct", "Incongruent/Incorrect",
+  "Neutral/Correct", "Neutral/Incorrect"
+)
+
+plot_bars <- ggplot(plot_data, aes(x = Condition, y = Mean)) +
+  
+  geom_hline(yintercept = 0, size = 1, color = "black") + 
+  geom_bar(
+    aes(fill = Group_ID, color = Group_ID, linetype = Group_ID), 
+    stat = "identity", position = position_dodge(width = 0.9), width = 0.9, size = 1.2                
+  ) +
+  geom_errorbar(
+    aes(ymin = Mean - SEM, ymax = Mean + SEM, group = Correctness), 
+    position = position_dodge(width = 0.9), width = 0.3, size = 1, color = "black"
+  ) +
+  facet_wrap(~ Time, scales = "fixed") + 
+  scale_fill_manual(values = c("Congruent_Correct" = "blue", "Congruent_Incorrect" = "white",
+                               "Incongruent_Correct" = "red", "Incongruent_Incorrect" = "white",
+                               "Neutral_Correct" = "green", "Neutral_Incorrect" = "white"),
+                    labels = legend_labels) +
+  scale_color_manual(values = c("Congruent_Correct" = "blue", "Congruent_Incorrect" = "blue",
+                                "Incongruent_Correct" = "red", "Incongruent_Incorrect" = "red",
+                                "Neutral_Correct" = "green", "Neutral_Incorrect" = "green"),
+                     labels = legend_labels) +
+  scale_linetype_manual(values = c("Congruent_Correct" = "solid", "Congruent_Incorrect" = "dashed",
+                                   "Incongruent_Correct" = "solid","Incongruent_Incorrect" = "dashed",
+                                   "Neutral_Correct" = "solid", "Neutral_Incorrect" = "dashed"),
+                        labels = legend_labels) +
+  labs(
+    title = "B: Weight Shifts at three Timepoints", 
+    y = "Weight Shift (cm)", 
+    x = ""
+  ) +
+  theme_minimal() +
+  theme(
+    text = element_text(size = 26), 
+    strip.text = element_text(size = 28, face = "bold"), 
+    
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    
+    axis.text.y = element_text(color = "black"),
+    axis.line.y = element_line(size = 1, color = "black"),
+    axis.ticks.y = element_line(size = 1, color = "black"),
+    
+    # Hilfslinien entfernt
+    panel.grid = element_blank(),
+    
+    panel.spacing = unit(1.5, "lines"),
+    panel.border = element_rect(color = "grey60", fill = NA, linetype = "dashed", size = 0.8),
+    
+    legend.position = "right",
+    legend.title = element_blank(), 
+    legend.text = element_text(size = 26, margin = margin(b = 15, l = 15)), 
+    legend.spacing.x = unit(0.5, "cm"),
+    legend.key.width = unit(1.5, "cm"),
+    legend.key = element_rect(color = NA, fill = NA) 
   )
 
+# combine the two plots with patchwork
 
-plot
-ggsave("plots/prior_impact_over_second_half_of_biased_and_neutral_trials_on_weight_shift.png", device = "png", width = 20, height = 12)
-ggsave("plots/prior_impact_over_second_half_of_biased_and_neutral_trials_on_weight_shift.svg", device = "svg", width = 20, height = 12)
+combined_plot <- plot_lines / plot_bars + 
+  plot_layout(heights = c(1.2, 1))
+
+# export plots
+ggsave("plots/combined_analysis_weight_shift.png", plot = combined_plot, device = "png", width = 20, height = 22, dpi = 300)
+ggsave("plots/combined_analysis_weight_shift.eps", plot = combined_plot, device = cairo_ps, width = 20, height = 22)
+
 
 
 
@@ -586,8 +695,8 @@ data_neutral_mean <- data_tendency_neutral #towards ball played
 #Outlier detection with cooks distance 
 #if more than 3 times more influential than an average point
 mean_sessions_minus_100_neutral <- lm(side_tendency_minus_100 ~ 1, 
-                              data = data_neutral_mean, 
-                              na.action = na.omit)
+                                      data = data_neutral_mean, 
+                                      na.action = na.omit)
 summary(mean_sessions_minus_100_neutral)
 tab_model(mean_sessions_minus_100_neutral)
 data_neutral_minus_100 <- remove_outliers(data_neutral_mean,mean_sessions_minus_100_neutral,3)
@@ -596,16 +705,16 @@ summary(data_neutral_minus_100)
 #according to Field (2013) hierarchical model comparison
 #intercept only
 intercept_only_minus_100_neutral <- nlme::gls(side_tendency_minus_100 ~ 1, 
-                                      data = data_neutral_minus_100,
-                                      method = "ML",
-                                      na.action = na.exclude)
+                                              data = data_neutral_minus_100,
+                                              method = "ML",
+                                              na.action = na.exclude)
 tab_model(intercept_only_minus_100_neutral)
 
 intercept_only_minus_100_rI_neutral <- nlme::lme(side_tendency_minus_100 ~ 1, 
-                                         data = data_neutral_minus_100,
-                                         random = ~1|vp,
-                                         method = "ML",
-                                         na.action = na.exclude)
+                                                 data = data_neutral_minus_100,
+                                                 random = ~1|vp,
+                                                 method = "ML",
+                                                 na.action = na.exclude)
 tab_model(intercept_only_minus_100_rI_neutral)
 summary(intercept_only_minus_100_rI_neutral)
 
@@ -777,8 +886,9 @@ plot <- ggplot(correct_response_rates_all, aes(x = trial_number, y = correct_res
     legend.text = element_text(size = 13)
   )
 plot
-ggsave("plots/sqrt_correct_response_rate.svg", plot, width = 10, height = 6)
+ggsave("plots/sqrt_correct_response_rate.eps", plot, device = cairo_ps, width = 10, height = 6)
 ggsave("plots/sqrt_correct_response_rate.png", plot, width = 10, height = 6)
+
 
 
 
@@ -838,9 +948,8 @@ plot <- ggplot(hit_rates_all, aes(x = trial_number, y = hit_rate, color = condit
     legend.text = element_text(size = 13)
   )
 plot
-ggsave("plots/sqrt_hit_rate.svg", plot, width = 10, height = 6)
+ggsave("plots/sqrt_hit_rate.eps", plot, device = cairo_ps, width = 10, height = 6)
 ggsave("plots/sqrt_hit_rate.png", plot, width = 10, height = 6)
-
 
 
 
@@ -1003,29 +1112,29 @@ View(data_directed_prior_second_half)
 #correct_response
 #-100
 detect_oultier_minus_100_response <- glm(correct_response ~ side_tendency_minus_100 + condition_dummy + side_tendency_minus_100*condition_dummy, 
-                                        data = data_directed_prior_second_half, family = binomial(link = "logit"))
+                                         data = data_directed_prior_second_half, family = binomial(link = "logit"))
 tab_model(detect_oultier_minus_100_response)
 summary(detect_oultier_minus_100_response)
 data_minus_100_response_without_outliers <- remove_outliers(data_directed_prior_second_half, detect_oultier_minus_100_response, 3)
 
 #building models for correct_response with increasing complexity
 intercept_model_n_minus_100_response <- glm(correct_response ~ 1, 
-                                           data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
+                                            data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
 tab_model(intercept_model_n_minus_100_response)
 summary(intercept_model_n_minus_100_response)
 
 logistic_model_n_minus_100_response <- glm(correct_response ~ side_tendency_minus_100 + condition_dummy + side_tendency_minus_100*condition_dummy, 
-                                          data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
+                                           data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
 tab_model(logistic_model_n_minus_100_response)
 summary(logistic_model_n_minus_100_response)
 
 logistic_model_rI_minus_100_response <- glmer(correct_response ~ side_tendency_minus_100 + condition_dummy + side_tendency_minus_100*condition_dummy+ (1 | vp), 
-                                             data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
+                                              data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
 tab_model(logistic_model_rI_minus_100_response)
 summary(logistic_model_rI_minus_100_response)
 
 logistic_model_rSI_minus_100_response <- glmer(correct_response ~ side_tendency_minus_100 + condition_dummy + side_tendency_minus_100*condition_dummy+ (side_tendency_minus_100 | vp), 
-                                              data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
+                                               data = data_minus_100_response_without_outliers, family = binomial(link = "logit"))
 tab_model(logistic_model_rSI_minus_100_response)
 summary(logistic_model_rSI_minus_100_response)
 
@@ -1070,29 +1179,29 @@ BIC(intercept_model_n_200_response,logistic_model_n_200_response, logistic_model
 
 #500
 detect_oultier_500_response <- glm(correct_response ~ side_tendency_500 + condition_dummy + side_tendency_500*condition_dummy, 
-                                  data = data_directed_prior_second_half, family = binomial(link = "logit"))
+                                   data = data_directed_prior_second_half, family = binomial(link = "logit"))
 tab_model(detect_oultier_500_response)
 summary(detect_oultier_500_response)
 data_500_response_without_outliers <- remove_outliers(data_directed_prior_second_half, detect_oultier_500_response, 3)
 
 #building models for correct_response with increasing complexity
 intercept_model_n_500_response <- glm(correct_response ~ 1, 
-                                     data = data_500_response_without_outliers, family = binomial(link = "logit"))
+                                      data = data_500_response_without_outliers, family = binomial(link = "logit"))
 tab_model(intercept_model_n_500_response)
 summary(intercept_model_n_500_response)
 
 logistic_model_n_500_response <- glm(correct_response ~ side_tendency_500 + condition_dummy + side_tendency_500*condition_dummy, 
-                                    data = data_500_response_without_outliers, family = binomial(link = "logit"))
+                                     data = data_500_response_without_outliers, family = binomial(link = "logit"))
 tab_model(logistic_model_n_500_response)
 summary(logistic_model_n_500_response)
 
 logistic_model_rI_500_response <- glmer(correct_response ~ side_tendency_500 + condition_dummy + side_tendency_500*condition_dummy+ (1 | vp), 
-                                       data = data_500_response_without_outliers, family = binomial(link = "logit"))
+                                        data = data_500_response_without_outliers, family = binomial(link = "logit"))
 tab_model(logistic_model_rI_500_response)
 summary(logistic_model_rI_500_response)
 
 logistic_model_rSI_500_response <- glmer(correct_response ~ side_tendency_500 + condition_dummy + side_tendency_500*condition_dummy+ (side_tendency_500 | vp), 
-                                        data = data_500_response_without_outliers, family = binomial(link = "logit"))
+                                         data = data_500_response_without_outliers, family = binomial(link = "logit"))
 tab_model(logistic_model_rSI_500_response)
 summary(logistic_model_rSI_500_response)
 
@@ -1202,4 +1311,8 @@ summary(logistic_model_rSI_500_hit)
 lrtest(intercept_model_n_500_hit,logistic_model_n_500_hit, logistic_model_rI_500_hit, logistic_model_rSI_500_hit)
 AIC(intercept_model_n_500_hit,logistic_model_n_500_hit, logistic_model_rI_500_hit, logistic_model_rSI_500_hit)
 BIC(intercept_model_n_500_hit,logistic_model_n_500_hit, logistic_model_rI_500_hit, logistic_model_rSI_500_hit)
+
+
+
+
 
