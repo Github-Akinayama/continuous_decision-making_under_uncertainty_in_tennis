@@ -63,7 +63,7 @@ W=np.array(data,dtype=float);A=D.A.values;M=D.mem.values
 H=W[:,:9:2].reshape(len(W),-1);T=W[:,9:]
 print(W.shape,np.percentile(abs(W),[95,99,100]))
 if len(set(G))<2:sys.exit()
-rows=[];demo=[]
+rows=[];demo=[];adapt=[]
 for g in sorted(set(G)):
  b=G==g
  def fit(x):
@@ -78,11 +78,30 @@ for g in sorted(set(G)):
   assert np.isfinite(p).all()
   e=np.linalg.norm(p-T[b],axis=-1)
   rows.append([g,k,len(e),e.mean(),e[:,:10].mean(),e[:,20:].mean(),e[:,-1].mean()])
+ # p is the held-out HAM prediction. The file order is lexical, so use trial numbers.
+ trial=D.index.get_level_values(1).values[b]
+ for k in [0,5,20,40]:
+  for split in ['pooled','side']:
+   adj=p.copy()
+   for a in ([1,-1] if split=='side' else [0]):
+    subset=A[b]==a if a else np.ones(len(trial),bool)
+    support=subset&(trial<100+k)
+    adj[subset]+=(T[b][support]-p[support]).sum(0)/(4+support.sum())
+   err=np.linalg.norm(adj-T[b],axis=-1).mean((1,2))
+   adapt.append([g,k,split,err[trial>=140].mean(),err[trial>=320].mean()])
  # Show the first available held-out trial for each action in chronological order
  for a in [-1,1]:
   i=np.flatnonzero(b&(A==a))[0]
   pair=[model(np.c_[H[i:i+1],np.array([j]),M[i:i+1]])[0].round(1).tolist() for j in [1,-1]]
   demo.append([g,int(keys[i][1]),a,W[i].round(1).tolist(),*pair])
+cal=pd.DataFrame(adapt,columns=['vp','K','method','fixed','second'])
+cal.to_csv(O/'raw_calibration.csv',index=False)
+print(cal.groupby(['K','method'])[['fixed','second']].mean())
+for col in ['fixed','second']:
+ zcal=cal.pivot(index='vp',columns=['K','method'],values=col)
+ for ref in [(0,'side'),(20,'pooled')]:
+  diff=(zcal[ref]-zcal[(20,'side')]).values
+  print(col,ref,diff.mean(),np.percentile(np.random.default_rng(42).choice(diff,(10000,len(diff))).mean(1),[2.5,97.5]),sum(diff>0))
 df=pd.DataFrame(rows,columns='vp model n MPJPE early late end'.split())
 df.to_csv(O/'raw_folds.csv',index=False)
 z=df.groupby('model').mean(numeric_only=True).round(3)

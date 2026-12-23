@@ -25,7 +25,7 @@
 <details><summary>数据泄漏与稳健性</summary>作者的 99 帧平滑可能跨越发球时刻。把输入截到 −100 ms 后，方向仍使全段 MAE 从 31.21 降至 29.52 cm，但仍无法完全隔绝平滑。额外控制场次、试次和阶段后，20 球历史仍改善 0.98 cm。</details></section>
 <div class="grid"><section><h2>02　难度估计</h2><div class="row"><select id="task" aria-label="难度指标"><option value="hit">击中球</option><option value="correct">正确启动方向</option><option value="onset">横向启动时间</option></select></div><div id="difficulty"></div><p>方向匹配度为当前方向乘以近期方向均值。简单匹配度胜过完整模型。启动时间有负值，限定 0–1 秒只剩 2,245 球，仅作敏感性分析。</p></section>
 <section><h2>04　未见球员的少样本校准</h2><div id="few"></div><p>用首场前 K 球按发球侧修正平均残差。固定查询集为首场偏置段与第二场正式球。跨场列仅评估第二场。5 球已有效，10 球出现小幅回退。</p></section></div>
-<section id="next" style="margin-top:18px"><h2>选题建议　03 → 04 → 01 → 02 → 05</h2><p>优先检验新球员面对发球分布改变时，个人运动规律与近期经验能否分开估计。用 01 作连续预测任务，02 作辅助评测，05 作诊断工具。14 人和两种来球限制了对新群体、球速及干预的外推。</p></section>
+<section id="next" style="margin-top:18px"><h2>选题建议　04 → 03 → 01 → 02 → 05</h2><p>优先检验新球员面对发球分布改变时，个人运动规律与近期经验能否分开估计。用 01 作连续预测任务，02 作辅助评测，05 作诊断工具。14 人和两种来球限制了对新群体、球速及干预的外推。</p></section>
 <footer><a href="https://link.springer.com/article/10.1007/s00221-026-07288-9">原论文</a>　<a href="https://zenodo.org/records/18683813">Zenodo</a>　<a href="https://github.com/ispw-unibe-ch/continuous_decision-making_under_uncertainty_in_tennis">作者数据与 R 代码</a></footer></main>
 <script>
 const D=/*DATA*/,P=/*POSE*/,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2),side=a=>a===1?'左':'右';
