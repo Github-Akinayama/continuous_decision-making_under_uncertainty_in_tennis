@@ -16,6 +16,11 @@ if (O/'acquisition.csv').exists():
 if (O/'parts.csv').exists():
  data['parts']=list(csv.DictReader(open(O/'parts.csv')))
  data['contrast']=list(csv.DictReader(open(O/'contrast.csv')))
+for k in ['p1_v1','p1_detail','reference_v1','p0_v2','p1_v2','p2_v2']:
+ path=Path(k+'.csv')
+ if not path.exists():path=O/path
+ if not path.exists():path=Path('benchmark')/(k+'.csv')
+ if path.exists():data[k]=list(csv.DictReader(open(path)))
 html=tpl.replace('/*DATA*/',json.dumps(data,allow_nan=False)).replace('/*POSE*/',raw)
 if raw=='null' or json.loads(raw)['players']<13:html=html.replace('<title>', '<meta http-equiv="refresh" content="180"><title>')
 (O/'index.tmp').write_text(html)

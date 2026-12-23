@@ -1,0 +1,26 @@
+method  DirectNL  DirectNL_cal        P1    P1_cal       add   add_cal  interaction  interaction_cal
+block                                                                                               
+next    47.46916      44.51112  47.43867  44.48373  47.58274  44.75088     46.88744         44.41458
+same    45.77469      42.06499  45.70735  42.00297  44.46915  40.69400     46.04071         42.93741
+                       early      late  centered   length  reference_length
+block method                                                               
+next  DirectNL      11.65820  82.38230  19.42527  3.45948           3.34760
+      DirectNL_cal  10.22536  78.91309  18.48012  3.26636           3.16558
+      P1            11.62520  82.35484  19.37614  2.36167           2.19849
+      P1_cal        10.19557  78.88461  18.44510  2.53866           2.40391
+same  DirectNL      12.99107  80.17268  20.11269  3.86397           3.68325
+      DirectNL_cal  11.49622  74.05028  18.88865  3.66640           3.49433
+      P1            12.94645  80.09248  19.99242  2.70751           2.46975
+      P1_cal        11.46009  73.96679  18.78157  2.87972           2.66803
+same DirectNL minus P1 0.067348 [0.010259 0.164068] 10
+same DirectNL_cal minus P1_cal 0.062022 [0.008536 0.158734] 11
+same add minus P1 -1.238195 [-3.40688   0.224027] 6
+same add_cal minus P1_cal -1.308974 [-3.277635  0.102161] 4
+same interaction minus P1 0.333364 [-0.350299  1.036832] 7
+same interaction_cal minus P1_cal 0.934435 [0.289581 1.659025] 10
+next DirectNL minus P1 0.030487 [0.00449 0.06107] 9
+next DirectNL_cal minus P1_cal 0.027391 [0.004192 0.057087] 9
+next add minus P1 0.144065 [-1.374191  1.593067] 8
+next add_cal minus P1_cal 0.267147 [-0.515768  1.171597] 7
+next interaction minus P1 -0.551231 [-2.881088  1.398918] 5
+next interaction_cal minus P1_cal -0.069152 [-1.770766  1.626149] 6

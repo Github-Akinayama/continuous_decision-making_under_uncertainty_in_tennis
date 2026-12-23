@@ -4,9 +4,19 @@
 </style>
 <header><div><small>BERN TENNIS　 /　OFFLINE LAB　　13 人骨架 · 14 人时序</small>
 <h1>同一段历史，换个发球方向</h1>
-<div>给定来球方向，21 点平均误差从 <b>46.77</b> 降至 <b>44.21</b>。改善主要出现在预测后段。</div>
+<div>给定方向，跨场误差改善 <b>2.43</b>。在相同输入下，空间约束额外改善 <b>0.03</b>。</div>
 <nav><a href="#parts">部位响应</a><a href="#demo">响应模拟</a><a href="#raw">骨架</a><a href="#metrics">实验对照</a><a href="#next">选题建议</a><a href="#feedback">附录</a></nav><div id="status"></div></div></header>
-<main>
+<main><section id="fair" hidden><h2>同信息对照 · v2</h2>
+<p>所有模型都看到相同历史与记录方向。13 人留一评估，训练仅用其他球员首场数据。每人每场 80 球，越低越好。</p><div class="scroll" id="fairtable"></div>
+<p>后两列都额外提供相同的首 5 球反馈用于残差校准。P1 与 DirectNL 共用回归权重，只增加两轮邻点距离修正。跨场边长误差从 3.46 降至 2.36，整体位置误差仅降 0.03。传统模型仍有竞争力。</p><div id="revision"></div></section>
+<section id="v1" hidden><h2>方向信息消融 · v1</h2>
+<p>仅用其他 12 人首场训练。同一批未见球员，每人每场评估 80 球。数值为 21 点三维平均误差，保留原坐标单位。</p>
+<div id="v1main"></div>
+<p>打乱方向保留各场 80/20 分布，平均 32% 的输入改变。校准额外使用首场前 5 球。方向是离线给定的条件，无法确认截断时已对球员可见。</p>
+<div class="row"><select id="vblock" aria-label="统一协议场次"><option value="next">跨场</option><option value="same">同场</option></select><select id="vpart" aria-label="统一协议部位"><option value="all">全身</option><option value="axis">头躯干</option><option value="upper">上肢</option><option value="lower">下肢</option></select></div>
+<div id="vdetail" class="scroll"></div>
+<p>改善为 H 减 H+A。去平移改善在每帧先移除全身点均值。左右间距比较同一历史下的两条模型输出，不能当作干预效果。</p></section>
+<h2>五方向探索 · 先前协议</h2><p>下方骨架与演示使用其他球员两场训练，评价范围也不同，不与统一主表混排。</p>
 <section id="parts" hidden><h2>01　方向信息在哪些部位有效？</h2>
 <p>同一批 3,119 球，13 折留一球员。H 为 5 帧 21 点坐标，A 为记录的发球方向。以下均为原坐标单位，误差越低越好。</p>
 <div class="row"><select id="horizon" aria-label="预测时段"><option value="all">全部 34 步</option><option value="early">第 1–10 步</option><option value="mid">第 11–20 步</option><option value="late">第 21–34 步</option><option value="end">第 34 步</option></select></div>
@@ -45,6 +55,21 @@
 const D=/*DATA*/,P=/*POSE*/,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2),side=a=>a===1?'左':'右';
 el('status').textContent='✓ HPC4 时序复跑　✓ 五项初测　'+(P?(P.players===13?'✓ 骨架复核完成':'◌ 骨架子样本 · '+P.players+' 人，继续下载中'):'◌ 骨架复核进行中');
 function table(id,heads,rows,best=-1){el(id).innerHTML='<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===best?'best':'')+'">'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+if(D.p0_v2&&D.p1_v2){
+ el('fair').hidden=false;
+ function metric(rows,method,b,col){let a=rows.filter(r=>r.method===method&&r.block===b);return a.length===13?(a.reduce((s,r)=>s+Number(r[col]),0)/13).toFixed(3):'—'}
+ table('fairtable',['模型','同场','跨场','校准同场','校准跨场'],['add','interaction','DirectNL','P1'].map((m,i)=>[['P0 加性','P0 交互','P0 DirectNL','P1 空间约束'][i],...[0,1].flatMap(c=>['same','next'].map(b=>i<2?metric(D.p0_v2,m,b,c?'cal':'raw'):metric(D.p1_v2,m+(c?'_cal':''),b,'mpjpe')))]))
+}
+if(D.p1_v1&&D.p1_detail){
+ el('v1').hidden=false;
+ function av(rows,col){return rows.reduce((s,x)=>s+Number(x[col]),0)/rows.length}
+ table('v1main',['输入','同场','跨场'],['hold','H','U_only','HA','shuffle','reverse','HA_cal'].map((m,i)=>[['末帧','仅历史 H','仅方向 A','H + A','打乱方向','反向输入','H + A + 校准'][i],...['same','next'].map(b=>fmt(['hold','HA_cal'].includes(m)?av(D.reference_v1.filter(r=>r.block===b),m):av(D.p1_v1.filter(r=>r.block===b&&r.method===m),'mpjpe')))]),3);
+ function detail(){
+ let rows=D.p1_detail.filter(r=>r.block===el('vblock').value&&r.part===el('vpart').value);
+ table('vdetail',['步','H','H+A','改善','去平移改善','左右间距'],['all','early','mid','late','end'].map((h,i)=>[['全段','1–10','11–20','21–34','34'][i],...['H','HA','gain','relative_gain','gap'].map(c=>fmt(av(rows.filter(r=>r.horizon===h),c)))]),3)
+ }
+ el('vblock').onchange=el('vpart').onchange=detail;detail()
+}
 if(D.parts){
  el('parts').hidden=false;
  function bodyReport(){
