@@ -60,6 +60,11 @@ if(D.p0_v2&&D.p1_v2){
  function metric(rows,method,b,col){let a=rows.filter(r=>r.method===method&&r.block===b);return a.length===13?(a.reduce((s,r)=>s+Number(r[col]),0)/13).toFixed(3):'—'}
  table('fairtable',['模型','同场','跨场','校准同场','校准跨场'],['add','interaction','DirectNL','P1'].map((m,i)=>[['P0 加性','P0 交互','P0 DirectNL','P1 空间约束'][i],...[0,1].flatMap(c=>['same','next'].map(b=>i<2?metric(D.p0_v2,m,b,c?'cal':'raw'):metric(D.p1_v2,m+(c?'_cal':''),b,'mpjpe')))]))
 }
+if(D.p2_v2){
+ let a=D.p2_v2;
+ table('revision',['同 5 球反馈','同场','跨场'],['add_gain','interaction_gain','DirectNL_gain','P1_cal','P1_gain','P2'].map((m,i)=>[['加性 + 增益','交互 + 增益','DirectNL + 增益','P1 + 校准','P1 + 增益','P2 反馈修订'][i],...['same','next'].map(b=>(a.filter(r=>r.block===b&&r.method===m).reduce((z,r)=>z+Number(r.mpjpe),0)/13).toFixed(3))]));
+ el('revision').innerHTML+='<p>P2 由协作组在冻结 P1 上修订。相对简单校准，同场改善 0.13、跨场改善 0.26，两个区间均跨零。相对单参数增益也没有稳定优势。</p>'
+}
 if(D.p1_v1&&D.p1_detail){
  el('v1').hidden=false;
  function av(rows,col){return rows.reduce((s,x)=>s+Number(x[col]),0)/rows.length}
