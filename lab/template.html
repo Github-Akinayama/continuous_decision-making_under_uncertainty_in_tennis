@@ -2,11 +2,21 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f4ee;color:#173831;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}main,header>div{max-width:1060px;margin:auto;padding:24px clamp(12px,4vw,42px)}header{background:#0d3630;color:white}small{letter-spacing:.08em;color:#a3daca}h1,h2,p{margin:.35em 0}h1{font-size:clamp(25px,4vw,40px);letter-spacing:-.04em}h2{font-size:20px}header b{color:#dcfa80}section{background:white;border:1px solid #dce5df;padding:clamp(12px,3vw,26px);border-radius:15px;margin-bottom:18px}label,button,select,input{font:inherit}button,select{border:1px solid #ceded5;background:white;color:inherit;padding:7px 10px;border-radius:8px;max-width:100%}button[aria-pressed=true]{background:#164e44;color:white}button,select{cursor:pointer}input{accent-color:#087868;width:100%}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0}canvas{width:100%;display:block;height:305px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:7px;border-bottom:1px solid #e7ece7}td:first-child,th:first-child{text-align:left}th{color:#517168;font-weight:500}tr.best{background:#edfad4}p,.note{color:#506963}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:16px}.grid section{margin:0}a{color:inherit}header a{margin-right:15px}nav{margin-top:12px}output{font-weight:600}#status{font-size:13px;color:#caf394}.unit{font-size:13px;color:#59716a}summary{cursor:pointer;font-weight:600}.scroll{overflow:auto}footer{margin:24px 0}strong{color:#105f52}
 </style>
-<header><div><small>BERN TENNIS　 /　OFFLINE LAB　　14 折留一球员</small>
-<h1>接发球的两个时间尺度</h1>
-<div>前 200 ms，运动历史最有用。后 500 ms，加入发球方向使误差降低 <b>3.33 cm</b>。</div>
-<nav><a href="#demo">响应模拟</a><a href="#raw">骨架</a><a href="#metrics">实验对照</a><a href="#next">选题建议</a></nav><div id="status"></div></div></header>
+<header><div><small>BERN TENNIS　 /　OFFLINE LAB　　13 人骨架 · 14 人时序</small>
+<h1>同一段历史，换个发球方向</h1>
+<div>给定来球方向，21 点平均误差从 <b>46.77</b> 降至 <b>44.21</b>。改善主要出现在预测后段。</div>
+<nav><a href="#parts">部位响应</a><a href="#demo">响应模拟</a><a href="#raw">骨架</a><a href="#metrics">实验对照</a><a href="#next">选题建议</a><a href="#feedback">附录</a></nav><div id="status"></div></div></header>
 <main>
+<section id="parts" hidden><h2>01　方向信息在哪些部位有效？</h2>
+<p>同一批 3,119 球，13 折留一球员。H 为 5 帧 21 点坐标，A 为记录的发球方向。以下均为原坐标单位，误差越低越好。</p>
+<div class="row"><select id="horizon" aria-label="预测时段"><option value="all">全部 34 步</option><option value="early">第 1–10 步</option><option value="mid">第 11–20 步</option><option value="late">第 21–34 步</option><option value="end">第 34 步</option></select></div>
+<div class="scroll" id="bodytable"></div>
+<p id="bodyread"></p><p>左右间距为同一 H 下两条预测的平均距离。线性 H+A 模型在每折内给出固定方向差，不能由此推断个体干预效应。部位按点序和几何结构推定。真实发球时钟未验证，方向作为离线给定条件。</p></section><section id="raw"><h2>01　原始 21 点骨架 · 固定帧复核</h2><p id="rawinfo">正在下载并校验 Zenodo 骨架。已在首位球员的 240 个正式试次检查帧结构。</p>
+<div id="poseblock" hidden><select id="posecase" aria-label="骨架样本"></select><canvas id="skeleton" aria-label="骨架正面投影"></canvas><input id="frame" type="range" min="0" max="42" value="34" aria-label="骨架帧"><output id="frameinfo"></output><div id="rawtable"></div><div id="spblock" hidden><h2>整体移动与空间关系</h2>
+<select id="period" aria-label="空间评估时段"><option value="all">全 34 步</option><option value="early">前 10 步</option><option value="late">后 14 步</option></select>
+<div class="scroll" id="spatial"></div><p>点均值为 21 点的等权几何中心。去平移后仅比较各点相对位置。边向量衡量 20 对推定相邻点的相对运动。各列均为欧氏误差，越低越好，不能直接加总。后两行只用固定查询集。</p></div>
+<details open><summary>骨架个性化 · 固定查询集 MPJPE</summary><div id="cal"></div><p>统一修正给左右来球同一残差，分侧修正单独估计。跨场列仅评估第二场。</p></details></div></section>
+
 <section id="demo"><h2>05　虚拟球员 · 同一历史，两种发球</h2>
 <div class="row"><label>球员 <select id="player"></select></label><label>正式试次 <select id="trial"></select></label></div>
 <div class="row" id="buttons"><button data-a="0" aria-pressed="true">左右对照</button><button data-a="1">发左侧</button><button data-a="-1">发右侧</button><label><input style="width:auto" type="checkbox" id="base"> 仅历史</label></div>
@@ -16,8 +26,6 @@
 <input type="range" min="1" max="100" value="70" id="time" aria-label="发球后时间"><output id="read"></output>
 <p id="prob"></p><details><summary>该球员的整折表现</summary><div id="individual"></div><p>全量列为该球员全部有效正式球，校准列固定排除首场前 40 球。</p></details>
 <p>纵轴沿用 CSV 符号，单位 cm。指标为重心到两踝横向距离之差，不能当作人体横移距离。每人 8 个留出样例，实测只对应实际来球。另一侧曲线与击中概率均为模型条件预测，无法验证同一球的反事实。</p></section>
-<section id="raw"><h2>01　原始 21 点骨架 · 固定帧复核</h2><p id="rawinfo">正在下载并校验 Zenodo 骨架。已在首位球员的 240 个正式试次检查帧结构。</p>
-<div id="poseblock" hidden><select id="posecase" aria-label="骨架样本"></select><canvas id="skeleton" aria-label="骨架正面投影"></canvas><input id="frame" type="range" min="0" max="42" value="34" aria-label="骨架帧"><output id="frameinfo"></output><div id="rawtable"></div><details open><summary>骨架个性化 · 固定查询集 MPJPE</summary><div id="cal"></div><p>统一修正给左右来球同一残差，分侧修正单独估计。跨场列仅评估第二场。</p></details></div></section>
 <section><h2>数据范围 · 6,160 次记录</h2><p>每人两场，每场排除前 100 球热身。3,360 个正式位置中，vp1 第 328 号缺测，保留 3,359 球，击中率 46.38%。发球速度固定，行动只有左右两个方向。</p>
 <div id="stats"></div><p>偏置阶段按此前最多 20 球的多数方向分组，每场重置。下表各模型均未读取当前结果或原始条件标签。</p></section>
 <section id="metrics"><h2>01 + 03　从当前运动到跨球适应</h2><p>横向重心转移 MAE，cm，越低越好。按球员等权，短段为 5–200 ms，长段为 505–1,000 ms。</p><div class="scroll" id="motion"></div>
@@ -25,12 +33,45 @@
 <details><summary>数据泄漏与稳健性</summary>作者的 99 帧平滑可能跨越发球时刻。把输入截到 −100 ms 后，方向仍使全段 MAE 从 31.21 降至 29.52 cm，但仍无法完全隔绝平滑。额外控制场次、试次和阶段后，20 球历史仍改善 0.98 cm。</details></section>
 <div class="grid"><section><h2>02　难度估计</h2><div class="row"><select id="task" aria-label="难度指标"><option value="hit">击中球</option><option value="correct">正确启动方向</option><option value="onset">横向启动时间</option></select></div><div id="difficulty"></div><p>方向匹配度为当前方向乘以近期方向均值。简单匹配度胜过完整模型。启动时间有负值，限定 0–1 秒只剩 2,245 球，仅作敏感性分析。</p></section>
 <section><h2>04　未见球员的少样本校准</h2><div id="few"></div><p>用首场前 K 球按发球侧修正平均残差。固定查询集为首场偏置段与第二场正式球。跨场列仅评估第二场。5 球已有效，10 球出现小幅回退。</p></section></div>
-<section id="next" style="margin-top:18px"><h2>选题建议　04 → 03 → 01 → 02 → 05</h2><p>优先检验新球员面对发球分布改变时，个人运动规律与近期经验能否分开估计。用 01 作连续预测任务，02 作辅助评测，05 作诊断工具。14 人和两种来球限制了对新群体、球速及干预的外推。</p></section>
+<section id="next" style="margin-top:18px"><h2>选题建议　01 → 04 → 03 → 02 → 05</h2><p>优先研究动作如何随时间影响整体位移和局部姿态，用 04 检验跨人个性化，03 检验先验变化，02 和 05 做辅助评测与诊断。14 人和两种来球限制了对新群体、球速及干预的外推。单维曲线只检验时序预测，21 点复核检验空间关系，两者都无法证明跨域泛化。</p></section>
+<section id="feedback" hidden><h2>附录 · 固定更新器，比较 5 球反馈</h2>
+<p>首场 40 个中性试次只开放 5 份未来骨架。固定更新器后，在后续 80 个偏置试次上比较 21 点平均误差。13 人各自先取均值，再等权平均。主实验不提供未来发球方向。</p>
+<div class="row"><select id="which" aria-label="反馈评估场次"><option value="next">第二场 · 跨场</option><option value="same">第一场 · 同场</option></select><select id="visibility" aria-label="方向可见性"><option value="hidden">方向不可见</option><option value="conditional">给定方向 · 离线对照</option></select></div>
+<div id="acqtable" class="scroll"></div><p id="diff"></p>
+<details><summary>查看每名球员的反馈收益</summary><div id="perperson" class="scroll"></div></details>
+<p>收益 = 无反馈误差 − 有反馈误差。每次随机取 5 球，不放回，重复 100 次。这里选择的是回看哪些记录，不能据此认定主动改变来球能获益。</p></section>
 <footer><a href="https://link.springer.com/article/10.1007/s00221-026-07288-9">原论文</a>　<a href="https://zenodo.org/records/18683813">Zenodo</a>　<a href="https://github.com/ispw-unibe-ch/continuous_decision-making_under_uncertainty_in_tennis">作者数据与 R 代码</a></footer></main>
 <script>
 const D=/*DATA*/,P=/*POSE*/,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2),side=a=>a===1?'左':'右';
-el('status').textContent='✓ HPC4 复跑　✓ 五项初测　'+(P?(P.players===13?'✓ 骨架复核完成':'◌ 骨架子样本 · '+P.players+' 人，继续下载中'):'◌ 骨架复核进行中');
+el('status').textContent='✓ HPC4 时序复跑　✓ 五项初测　'+(P?(P.players===13?'✓ 骨架复核完成':'◌ 骨架子样本 · '+P.players+' 人，继续下载中'):'◌ 骨架复核进行中');
 function table(id,heads,rows,best=-1){el(id).innerHTML='<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===best?'best':'')+'">'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+if(D.parts){
+ el('parts').hidden=false;
+ function bodyReport(){
+ let period=el('horizon').value;
+ let rows=['all','axis','upper','lower'].map((k,i)=>{
+ let a=D.parts.filter(x=>x.part===k&&x.period===period);
+ let err=m=>a.filter(x=>x.model===m).reduce((s,x)=>s+Number(x.error),0)/13;
+ let gap=D.contrast.filter(x=>x.part===k&&x.period===period).reduce((s,x)=>s+Number(x.gap),0)/13;
+ return [['全身','头躯干','上肢','下肢'][i],...['H','A','HA'].map(m=>fmt(err(m))),fmt(err('H')-err('HA')),fmt(gap)]
+ });
+ table('bodytable',['部位','H','A','H+A','改善','左右间距'],rows,0);
+ el('bodyread').textContent='相对仅历史，全身误差改善 '+rows[0][4]+'。方向信息的预测收益与两条候选曲线的距离是两个不同指标。';
+ }
+ el('horizon').onchange=bodyReport;bodyReport()
+}
+if(D.acq){
+ el('feedback').hidden=false;
+ function acq(){
+ let rows=D.acq.filter(r=>r.B===el('which').value&&r.mode===el('visibility').value),methods=['first','recent','random','disagreement'],labels=['最早','最近','随机','最大分歧'];
+ let mat=methods.map(k=>rows.filter(r=>r.method===k).sort((a,b)=>a.vp.localeCompare(b.vp)));
+ let mean=(ar,k)=>ar.reduce((n,r)=>n+(+r[k]),0)/ar.length;
+ table('acqtable',['选择','无反馈','有反馈','收益','受益人数'],mat.map((ar,i)=>[labels[i],...['before','after','gain'].map(k=>fmt(mean(ar,k))),ar.filter(r=>r.gain>0).length+'/13']));
+ table('perperson',['球员',...labels],mat[0].map((r,i)=>[r.vp,...mat.map(a=>fmt(+a[i].gain))]));
+ el('diff').textContent='分歧相对随机的额外收益 '+fmt(mean(mat[3],'gain')-mean(mat[2],'gain'))+'，13 人中 '+mat[3].filter((r,i)=>+r.gain>+mat[2][i].gain).length+' 人优于随机。'
+ }
+ el('which').onchange=el('visibility').onchange=acq;acq()
+}
 const names={mean:'训练均值',hold:'保持末帧',velocity:'匀速',last:'仅末帧回归',A:'方向 A',H:'历史 H',HA:'H + A',HA1:'再加上球',HA5:'再加近 5 球',HA20:'再加近 20 球',HAM:'再加 1/5/20 球',full:'完整含交互',opposite:'输入相反方向',lag1:'匹配度 1',lag5:'匹配度 5',lag20:'匹配度 20',freq:'方向与频率'};
 table('motion',['输入','全段','短段','长段','末点'],Object.keys(names).slice(0,13).map(k=>[names[k],...['MAE','first200','late','end'].map(c=>fmt(D.motion[k][c]))]),9);
 table('few',['K','固定集 MAE · cm','跨场 · cm'],[0,1,5,10,20,40].map(k=>[k,fmt(D.motion['K'+k].MAE),fmt(D.motion['transfer'+k].MAE)]),4);
@@ -62,6 +103,17 @@ function pose(){
  function bones(q,color,dash){g.strokeStyle=color;g.setLineDash(dash);g.lineWidth=2;for(let path of [[4,3,2,1,0,13,14,15,16],[0,17,18,19,20],[8,7,6,5,3,9,10,11,12]]){g.beginPath();for(let k of path)g.lineTo(w/2+q[k][0]*s,h/2-q[k][2]*s);g.stroke()}g.setLineDash([]);g.fillStyle=color;for(let p of q){g.beginPath();g.arc(w/2+p[0]*s,h/2-p[2]*s,2.6,0,7);g.fill()}}
  bones(W[j],'#173831',[]);if(j>8){bones(L[j-9],'#007c83',[]);bones(R[j-9],'#bd5324',[5,3])}
  el('frameinfo').textContent='帧索引 '+(520+10*j)+' · '+(j<=8?'观测历史':'黑色实测，青色预测左，橙色预测右')+' · 实际发'+side(a);
+}
+if(P&&D.spatial){
+ el('spblock').hidden=false;
+ function space(){
+ let labels={hold:'末帧',pose:'单帧回归',H:'历史',HA:'历史 + A',HAM:'再加近 20 球','0side':'固定集 K0','20side':'固定集 K20'};
+ table('spatial',['输入','点均值','去平移','边向量'],Object.keys(labels).map(k=>{
+ let rows=D.spatial.filter(s=>s.model===k&&s.period===el('period').value);
+ return [labels[k],...['centroid','centered','edge'].map(c=>fmt(rows.reduce((z,x)=>z+(+x[c]),0)/rows.length))]
+ }))
+ }
+ el('period').onchange=space;space()
 }
 if(P&&D.calibration){
  const avg=(k,m,c)=>{let rows=D.calibration.filter(x=>+x.K===k&&x.method===m);return fmt(rows.reduce((z,x)=>z+(+x[c]),0)/rows.length)};

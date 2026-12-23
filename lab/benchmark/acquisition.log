@@ -1,0 +1,52 @@
+('conditional', 'next')                  before      after      gain
+method                                      
+disagreement  48.266754  45.094704  3.172050
+first         48.266754  44.135561  4.131193
+random        48.266754  43.305270  4.961484
+recent        48.266754  42.737750  5.529004
+disagreement 3.172 [0.75157856 5.31063621] 10
+first 4.1312 [1.80758683 6.60379052] 11
+random 4.9615 [2.82225957 7.12808115] 11
+recent 5.529 [3.47164544 7.58003905] 11
+disagreement minus random -1.7894 [-3.07180073 -0.59337786] 3
+disagreement minus recent -2.357 [-3.73946575 -0.99208327] 2
+disagreement minus first -0.9591 [-2.57242423  0.40636512] 6
+('conditional', 'same')                  before      after      gain
+method                                      
+disagreement  44.324162  40.392723  3.931439
+first         44.324162  39.307303  5.016859
+random        44.324162  39.490849  4.833314
+recent        44.324162  39.778810  4.545352
+disagreement 3.9314 [1.49733176 6.29217631] 11
+first 5.0169 [3.1315921  6.91368293] 12
+random 4.8333 [2.37545317 7.29922029] 12
+recent 4.5454 [1.31272383 7.97207195] 11
+disagreement minus random -0.9019 [-2.28749176  0.56202156] 5
+disagreement minus recent -0.6139 [-2.53068596  1.54130622] 5
+disagreement minus first -1.0854 [-2.82625454  0.4619707 ] 4
+('hidden', 'next')                  before      after      gain
+method                                      
+disagreement  51.475594  48.259852  3.215742
+first         51.475594  46.910992  4.564602
+random        51.475594  46.172282  5.303312
+recent        51.475594  45.404806  6.070788
+disagreement 3.2157 [0.94815197 5.30526819] 10
+first 4.5646 [1.86293104 7.51718417] 10
+random 5.3033 [2.91373453 7.81876523] 11
+recent 6.0708 [3.87957408 8.34998234] 13
+disagreement minus random -2.0876 [-3.27794557 -0.89868091] 2
+disagreement minus recent -2.855 [-4.18538771 -1.36464274] 2
+disagreement minus first -1.3489 [-3.09779551  0.29212908] 4
+('hidden', 'same')                  before      after      gain
+method                                      
+disagreement  46.466041  42.666957  3.799084
+first         46.466041  42.136741  4.329300
+random        46.466041  42.040586  4.425456
+recent        46.466041  42.402874  4.063167
+disagreement 3.7991 [1.43967568 6.11357205] 11
+first 4.3293 [2.18643606 6.4339859 ] 12
+random 4.4255 [1.83016409 7.0839502 ] 12
+recent 4.0632 [0.75187926 7.73822264] 9
+disagreement minus random -0.6264 [-1.93592091  0.72424189] 5
+disagreement minus recent -0.2641 [-2.37129474  1.86843084] 8
+disagreement minus first -0.5302 [-2.12769173  1.02209762] 6
