@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bern Tennis · 接发球实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ee;color:#173831;font:15px/1.65 system-ui,sans-serif;font-variant-numeric:tabular-nums}main,header>div{max-width:1060px;margin:auto;padding:24px clamp(12px,4vw,42px)}header{background:#0d3630;color:white}small{letter-spacing:.08em;color:#a3daca}h1,h2,p{margin:.35em 0}h1{font-size:clamp(25px,4vw,40px);letter-spacing:-.04em}h2{font-size:20px}header b{color:#dcfa80}section{background:white;border:1px solid #dce5df;padding:clamp(12px,3vw,26px);border-radius:15px;margin-bottom:18px}label,button,select,input{font:inherit}button,select{border:1px solid #ceded5;background:white;color:inherit;padding:7px 10px;border-radius:8px;max-width:100%}button[aria-pressed=true]{background:#164e44;color:white}button,select{cursor:pointer}input{accent-color:#087868;width:100%}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0}canvas{width:100%;display:block;height:305px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:7px;border-bottom:1px solid #e7ece7}td:first-child,th:first-child{text-align:left}th{color:#517168;font-weight:500}tr.best{background:#edfad4}p,.note{color:#506963}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:16px}.grid section{margin:0}a{color:inherit}header a{margin-right:15px}nav{margin-top:12px}output{font-weight:600}#status{font-size:13px;color:#caf394}.unit{font-size:13px;color:#59716a}summary{cursor:pointer;font-weight:600}.scroll{overflow:auto}footer{margin:24px 0}strong{color:#105f52}
+</style>
+<header><div><small>BERN TENNIS　 /　OFFLINE LAB　　14 折留一球员</small>
+<h1>接发球的两个时间尺度</h1>
+<div>前 200 ms，运动历史最有用。后 500 ms，加入发球方向使误差降低 <b>3.33 cm</b>。</div>
+<nav><a href="#demo">响应模拟</a><a href="#raw">骨架</a><a href="#metrics">实验对照</a><a href="#next">选题建议</a></nav><div id="status"></div></div></header>
+<main>
+<section id="demo"><h2>05　虚拟球员 · 同一历史，两种发球</h2>
+<div class="row"><label>球员 <select id="player"></select></label><label>正式试次 <select id="trial"></select></label></div>
+<div class="row" id="buttons"><button data-a="0" aria-pressed="true">左右对照</button><button data-a="1">发左侧</button><button data-a="-1">发右侧</button><label><input style="width:auto" type="checkbox" id="base"> 仅历史</label></div>
+<div id="info" class="note"></div>
+<canvas id="plot" aria-label="相对发球时间与横向重心转移指标"></canvas>
+<div class="row"><b>━ 实测</b><b style="color:#007c83">━ 发左侧</b><b style="color:#bd5324">┅ 发右侧</b><span style="color:#7663af">┄ 仅历史</span></div>
+<input type="range" min="1" max="100" value="70" id="time" aria-label="发球后时间"><output id="read"></output>
+<p id="prob"></p>
+<p>纵轴沿用 CSV 符号，单位 cm。指标为重心到两踝横向距离之差，不能当作人体横移距离。每人 8 个留出样例，实测只对应实际来球。另一侧曲线与击中概率均为模型条件预测，无法验证同一球的反事实。</p></section>
+<section id="raw"><h2>01　原始 21 点骨架 · 固定帧复核</h2><p id="rawinfo">正在下载并校验 Zenodo 骨架。已在首位球员的 240 个正式试次检查帧结构。</p>
+<div id="poseblock" hidden><select id="posecase" aria-label="骨架样本"></select><canvas id="skeleton" aria-label="骨架正面投影"></canvas><input id="frame" type="range" min="0" max="42" value="34" aria-label="骨架帧"><output id="frameinfo"></output><div id="rawtable"></div></div></section>
+<section><h2>数据范围 · 6,160 次记录</h2><p>每人两场，每场排除前 100 球热身。3,360 个正式位置中，vp1 第 328 号缺测，保留 3,359 球，击中率 46.38%。发球速度固定，行动只有左右两个方向。</p>
+<div id="stats"></div><p>偏置阶段按此前最多 20 球的多数方向分组，每场重置。下表各模型均未读取当前结果或原始条件标签。</p></section>
+<section id="metrics"><h2>01 + 03　从当前运动到跨球适应</h2><p>横向重心转移 MAE，cm，越低越好。按球员等权，短段为 5–200 ms，长段为 505–1,000 ms。</p><div class="scroll" id="motion"></div>
+<p>只在前 200 ms，历史序列比仅末帧改善 1.75 cm。加入发球方向几乎没有额外收益。后半秒方向与此前发球分布都提供信息。多尺度模型未胜过单独 20 球窗口。</p>
+<details><summary>数据泄漏与稳健性</summary>作者的 99 帧平滑可能跨越发球时刻。把输入截到 −100 ms 后，方向仍使全段 MAE 从 31.21 降至 29.52 cm，但仍无法完全隔绝平滑。额外控制场次、试次和阶段后，20 球历史仍改善 0.98 cm。</details></section>
+<div class="grid"><section><h2>02　难度估计</h2><div class="row"><select id="task" aria-label="难度指标"><option value="hit">击中球</option><option value="correct">正确启动方向</option><option value="onset">横向启动时间</option></select></div><div id="difficulty"></div><p>方向匹配度为当前方向乘以近期方向均值。简单匹配度胜过完整模型。启动时间有负值，限定 0–1 秒只剩 2,245 球，仅作敏感性分析。</p></section>
+<section><h2>04　未见球员的少样本校准</h2><div id="few"></div><p>用首场前 K 球按发球侧修正平均残差。固定查询集为首场偏置段与第二场正式球。跨场列仅评估第二场。5 球已有效，10 球出现小幅回退。</p></section></div>
+<section id="next" style="margin-top:18px"><h2>选题建议　03 → 04 → 01 → 02 → 05</h2><p>优先检验新球员面对发球分布改变时，个人运动规律与近期经验能否分开估计。用 01 作连续预测任务，02 作辅助评测，05 作诊断工具。14 人和两种来球限制了对新群体、球速及干预的外推。</p></section>
+<footer><a href="https://link.springer.com/article/10.1007/s00221-026-07288-9">原论文</a>　<a href="https://zenodo.org/records/18683813">Zenodo</a>　<a href="https://github.com/ispw-unibe-ch/continuous_decision-making_under_uncertainty_in_tennis">作者数据与 R 代码</a></footer></main>
+<script>
+const D=/*DATA*/,P=/*POSE*/,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2),side=a=>a===1?'左':'右';
+el('status').textContent='✓ HPC4 复跑　✓ 五项初测　'+(P?'✓ 骨架复核完成':'◌ 骨架复核进行中');
+function table(id,heads,rows,best=-1){el(id).innerHTML='<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===best?'best':'')+'">'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+const names={mean:'训练均值',hold:'保持末帧',velocity:'匀速',last:'仅末帧回归',A:'方向 A',H:'历史 H',HA:'H + A',HA1:'再加上球',HA5:'再加近 5 球',HA20:'再加近 20 球',HAM:'再加 1/5/20 球',full:'完整含交互',opposite:'输入相反方向',lag1:'匹配度 1',lag5:'匹配度 5',lag20:'匹配度 20',freq:'方向与频率'};
+table('motion',['输入','全段','短段','长段','末点'],Object.keys(names).slice(0,13).map(k=>[names[k],...['MAE','first200','late','end'].map(c=>fmt(D.motion[k][c]))]),9);
+table('few',['K','固定集 MAE · cm','跨场 · cm'],[0,1,5,10,20,40].map(k=>[k,fmt(D.motion['K'+k].MAE),fmt(D.motion['transfer'+k].MAE)]),4);
+table('stats',['阶段 / 历史','球数','击中','方向正确'],['neutral','aligned','against','tie'].map((k,i)=>{let s=D.stats[k];return [['中性','偏置 · 同向','偏置 · 反向','偏置 · 平票'][i],s.n,...[s.hit,s.direction].map(x=>(100*x).toFixed(1)+'%')]}));
+function difficulty(){let k=el('task').value,d=D[k],rt=k==='onset';table('difficulty',rt?['输入','全量 ms ↓','限定 ms ↓']:['输入','AUC ↑','Brier ↓'],(rt?['mean','H','A','HA','full']:['mean','H','A','HA','lag1','lag5','lag20','full']).map(m=>[names[m],...(rt?[fmt(d[m].ms),fmt(d[m+'_bounded'].ms)]:[d[m].AUC.toFixed(3),d[m].Brier.toFixed(3)])]),rt?-1:6)}
+el('task').onchange=difficulty;difficulty();
+function setup(id){let c=el(id),w=c.clientWidth,h=c.clientHeight,r=devicePixelRatio||1;c.width=w*r;c.height=h*r;let g=c.getContext('2d');g.scale(r,r);g.font='12px system-ui';return [g,w,h]}
+let action=0,items;
+function draw(){
+ let [v,t,a,y,m,l,r,Y,L,R,H]=items[+el('trial').value],i=+el('time').value;
+ el('info').textContent='第 '+(1+Math.floor(t/220))+' 场 · 实际发'+side(a)+' · '+(y?'击中':'未击中')+' · 此前左侧占比 '+(t%220===100?'暂无':Math.round(50*(m+1))+'%');
+ let [g,w,h]=setup('plot'),lim=Math.max(20,Math.ceil(Math.max(...[...Y,...L,...R,...H].map(Math.abs))/20)*20),X=j=>42+(w-55)*j/120,Z=z=>140-110*z/lim;
+ g.fillStyle='#edf5ef';g.fillRect(42,20,X(20)-42,240);g.fillStyle='#506963';g.fillText('cm',5,14);
+ for(let z of [-lim,-lim/2,0,lim/2,lim]){g.fillText(z,4,Z(z)+4);g.fillRect(42,Z(z),w-55,.3)}
+ for(let j of [0,20,70,120]){g.fillText((j-20)*10,X(j)-(j===120?25:10),280);g.fillRect(X(j),20,.45,240)}g.fillText('ms',w-22,301);
+ function line(arr,j,color,dash){g.strokeStyle=color;g.lineWidth=2.3;g.setLineDash(dash);g.beginPath();arr.forEach((v,k)=>g.lineTo(X(j+k),Z(v)));g.stroke();g.setLineDash([])}
+ line(Y,0,'#173831',[]);if(action>=0)line(L,21,'#007c83',[]);if(action<=0)line(R,21,'#bd5324',[7,3]);if(el('base').checked)line(H,21,'#7663af',[3,3]);
+ g.fillRect(X(i+20),20,1,240);el('read').textContent=i*10+' ms　实测 '+fmt(Y[i+20])+(action>=0?'　左 '+fmt(L[i-1]):'')+(action<=0?'　右 '+fmt(R[i-1]):'')+' cm';
+ el('prob').textContent='完整模型估计击中率　'+(action>=0?'左 '+Math.round(l*100)+'%　':'')+(action<=0?'右 '+Math.round(r*100)+'%':'')
+}
+function populate(){items=D.demo.filter(x=>x[0]===el('player').value).sort((a,b)=>a[1]-b[1]);el('trial').innerHTML=items.map((x,i)=>'<option value="'+i+'">#'+x[1]+' · '+side(x[2])+'</option>').join('');draw()}
+el('player').innerHTML=[...new Set(D.demo.map(x=>x[0]))].sort((a,b)=>a.slice(2)-b.slice(2)).map(v=>'<option>'+v+'</option>').join('');
+el('player').onchange=populate;el('trial').onchange=el('base').onchange=el('time').oninput=draw;
+el('buttons').querySelectorAll('button').forEach(b=>b.onclick=()=>{action=+b.dataset.a;el('buttons').querySelectorAll('button').forEach(c=>c.setAttribute('aria-pressed',c===b));draw()});populate();
+function pose(){
+ if(!P)return;
+ let [v,t,a,W,L,R]=P.demo[+el('posecase').value],j=+el('frame').value,[g,w,h]=setup('skeleton'),s=Math.min((w-12)/560,1.28);
+ function bones(q,color,dash){g.strokeStyle=color;g.setLineDash(dash);g.lineWidth=2;for(let path of [[4,3,2,1,0,13,14,15,16],[0,17,18,19,20],[8,7,6,5,3,9,10,11,12]]){g.beginPath();for(let k of path)g.lineTo(w/2+q[k][0]*s,h/2-q[k][2]*s);g.stroke()}g.setLineDash([]);g.fillStyle=color;for(let p of q){g.beginPath();g.arc(w/2+p[0]*s,h/2-p[2]*s,2.6,0,7);g.fill()}}
+ bones(W[j],'#173831',[]);if(j>8){bones(L[j-9],'#007c83',[]);bones(R[j-9],'#bd5324',[5,3])}
+ el('frameinfo').textContent='帧索引 '+(520+10*j)+' · '+(j<=8?'观测历史':'黑色实测，青色预测左，橙色预测右')+' · 实际发'+side(a);
+}
+if(P){el('poseblock').hidden=false;el('rawinfo').textContent=P.players+' 名同名球员，'+P.n+' 球。采用文件内固定帧 600 截断，非发球零点。显示 X–Z 投影，连线按点位推定。误差为 21 点三维平均欧氏距离，原文件坐标单位。';
+ el('posecase').innerHTML=P.demo.map(([v,t,a],i)=>'<option value="'+i+'">'+v+' · #'+t+' · '+side(a)+'</option>').join('');el('posecase').onchange=el('frame').oninput=pose;pose();
+ table('rawtable',['模型','MPJPE','前 10 步','后 14 步'],['hold','A','pose','H','HA','HAM'].map(k=>[({pose:'单帧',HAM:'H + A + 近20球'})[k]||names[k],...['MPJPE','early','late'].map(m=>fmt(P.results[k][m]))]))}
+window.onresize=()=>{draw();pose()};
+</script></html>

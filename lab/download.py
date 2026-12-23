@@ -8,8 +8,13 @@ step=25000000
 def get(i):
  p=root/str(i)
  end=min(n,i+step)
- if not p.exists() or p.stat().st_size!=end-i:
-  subprocess.run(['curl','-fsSL','--retry','4','--max-time','300','-r',f'{i}-{end-1}','https://zenodo.org/records/18683813/files/c3d_files.7z','-o',str(p)],check=True)
+ import time
+ for attempt in range(10):
+  size=p.stat().st_size if p.exists() else 0
+  if size==end-i:break
+  with p.open('ab') as f:
+   rc=subprocess.run(['curl','-fsSL','--speed-time','45','--speed-limit','1000','--max-time','600','-r',f'{i+size}-{end-1}','https://zenodo.org/records/18683813/files/c3d_files.7z'],stdout=f).returncode
+  if rc:time.sleep(5*(attempt+1))
  assert p.stat().st_size==end-i
  print(i,flush=True)
  return p
