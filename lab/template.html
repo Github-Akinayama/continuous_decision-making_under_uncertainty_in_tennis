@@ -14,10 +14,10 @@
 <canvas id="plot" aria-label="相对发球时间与横向重心转移指标"></canvas>
 <div class="row"><b>━ 实测</b><b style="color:#007c83">━ 发左侧</b><b style="color:#bd5324">┅ 发右侧</b><span style="color:#7663af">┄ 仅历史</span></div>
 <input type="range" min="1" max="100" value="70" id="time" aria-label="发球后时间"><output id="read"></output>
-<p id="prob"></p>
+<p id="prob"></p><details><summary>该球员的整折表现</summary><div id="individual"></div><p>全量列为该球员全部有效正式球，校准列固定排除首场前 40 球。</p></details>
 <p>纵轴沿用 CSV 符号，单位 cm。指标为重心到两踝横向距离之差，不能当作人体横移距离。每人 8 个留出样例，实测只对应实际来球。另一侧曲线与击中概率均为模型条件预测，无法验证同一球的反事实。</p></section>
 <section id="raw"><h2>01　原始 21 点骨架 · 固定帧复核</h2><p id="rawinfo">正在下载并校验 Zenodo 骨架。已在首位球员的 240 个正式试次检查帧结构。</p>
-<div id="poseblock" hidden><select id="posecase" aria-label="骨架样本"></select><canvas id="skeleton" aria-label="骨架正面投影"></canvas><input id="frame" type="range" min="0" max="42" value="34" aria-label="骨架帧"><output id="frameinfo"></output><div id="rawtable"></div></div></section>
+<div id="poseblock" hidden><select id="posecase" aria-label="骨架样本"></select><canvas id="skeleton" aria-label="骨架正面投影"></canvas><input id="frame" type="range" min="0" max="42" value="34" aria-label="骨架帧"><output id="frameinfo"></output><div id="rawtable"></div><details open><summary>骨架个性化 · 固定查询集 MPJPE</summary><div id="cal"></div><p>统一修正给左右来球同一残差，分侧修正单独估计。跨场列仅评估第二场。</p></details></div></section>
 <section><h2>数据范围 · 6,160 次记录</h2><p>每人两场，每场排除前 100 球热身。3,360 个正式位置中，vp1 第 328 号缺测，保留 3,359 球，击中率 46.38%。发球速度固定，行动只有左右两个方向。</p>
 <div id="stats"></div><p>偏置阶段按此前最多 20 球的多数方向分组，每场重置。下表各模型均未读取当前结果或原始条件标签。</p></section>
 <section id="metrics"><h2>01 + 03　从当前运动到跨球适应</h2><p>横向重心转移 MAE，cm，越低越好。按球员等权，短段为 5–200 ms，长段为 505–1,000 ms。</p><div class="scroll" id="motion"></div>
@@ -49,6 +49,7 @@ function draw(){
  function line(arr,j,color,dash){g.strokeStyle=color;g.lineWidth=2.3;g.setLineDash(dash);g.beginPath();arr.forEach((v,k)=>g.lineTo(X(j+k),Z(v)));g.stroke();g.setLineDash([])}
  line(Y,0,'#173831',[]);if(action>=0)line(L,21,'#007c83',[]);if(action<=0)line(R,21,'#bd5324',[7,3]);if(el('base').checked)line(H,21,'#7663af',[3,3]);
  g.fillRect(X(i+20),20,1,240);el('read').textContent=i*10+' ms　实测 '+fmt(Y[i+20])+(action>=0?'　左 '+fmt(L[i-1]):'')+(action<=0?'　右 '+fmt(R[i-1]):'')+' cm';
+ let f=D.folds[v];table('individual',['全量 · cm','MAE','校准 · cm','MAE'],[['H','K0'],['HA','K5'],['HA20','K20'],['full','K40']].map(([u,k])=>[names[u],fmt(f[u]),k,fmt(f[k])]));
  el('prob').textContent='完整模型估计击中率　'+(action>=0?'左 '+Math.round(l*100)+'%　':'')+(action<=0?'右 '+Math.round(r*100)+'%':'')
 }
 function populate(){items=D.demo.filter(x=>x[0]===el('player').value).sort((a,b)=>a[1]-b[1]);el('trial').innerHTML=items.map((x,i)=>'<option value="'+i+'">#'+x[1]+' · '+side(x[2])+'</option>').join('');draw()}
@@ -61,6 +62,10 @@ function pose(){
  function bones(q,color,dash){g.strokeStyle=color;g.setLineDash(dash);g.lineWidth=2;for(let path of [[4,3,2,1,0,13,14,15,16],[0,17,18,19,20],[8,7,6,5,3,9,10,11,12]]){g.beginPath();for(let k of path)g.lineTo(w/2+q[k][0]*s,h/2-q[k][2]*s);g.stroke()}g.setLineDash([]);g.fillStyle=color;for(let p of q){g.beginPath();g.arc(w/2+p[0]*s,h/2-p[2]*s,2.6,0,7);g.fill()}}
  bones(W[j],'#173831',[]);if(j>8){bones(L[j-9],'#007c83',[]);bones(R[j-9],'#bd5324',[5,3])}
  el('frameinfo').textContent='帧索引 '+(520+10*j)+' · '+(j<=8?'观测历史':'黑色实测，青色预测左，橙色预测右')+' · 实际发'+side(a);
+}
+if(P&&D.calibration){
+ const avg=(k,m,c)=>{let rows=D.calibration.filter(x=>+x.K===k&&x.method===m);return fmt(rows.reduce((z,x)=>z+(+x[c]),0)/rows.length)};
+ table('cal',['K','统一修正','分侧修正','分侧跨场'],[0,5,20,40].map(k=>[k,avg(k,'pooled','fixed'),avg(k,'side','fixed'),avg(k,'side','second')]),2)
 }
 if(P){el('poseblock').hidden=false;el('rawinfo').textContent=P.players+' 名同名球员，'+P.n+' 球。采用文件内固定帧 600 截断，非发球零点。显示 X–Z 投影，连线按点位推定。误差为 21 点三维平均欧氏距离，原文件坐标单位。';
  el('posecase').innerHTML=P.demo.map(([v,t,a],i)=>'<option value="'+i+'">'+v+' · #'+t+' · '+side(a)+'</option>').join('');el('posecase').onchange=el('frame').oninput=pose;pose();
