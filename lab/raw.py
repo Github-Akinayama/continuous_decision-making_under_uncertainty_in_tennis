@@ -63,7 +63,15 @@ W=np.array(data,dtype=float);A=D.A.values;M=D.mem.values
 H=W[:,:9:2].reshape(len(W),-1);T=W[:,9:]
 print(W.shape,np.percentile(abs(W),[95,99,100]))
 if len(set(G))<2:sys.exit()
-rows=[];demo=[];adapt=[]
+rows=[];demo=[];adapt=[];spatial=[]
+# Hypothesized adjacency from point order, not anatomical ground truth.
+edges=np.array([(0,1),(1,2),(2,3),(3,4),(3,5),(5,6),(6,7),(7,8),(3,9),(9,10),(10,11),(11,12),(0,13),(13,14),(14,15),(15,16),(0,17),(17,18),(18,19),(19,20)])
+def decompose(g,k,p,y):
+ delta=p-y
+ shift=delta.mean(2,keepdims=True)
+ for phase,sl in [('all',slice(None)),('early',slice(0,10)),('late',slice(20,None))]:
+  def err(z):return np.linalg.norm(z[:,sl],axis=-1).mean()
+  spatial.append([g,k,phase,err(shift),err(delta-shift),err(delta[:,:,edges[:,0]]-delta[:,:,edges[:,1]])])
 for g in sorted(set(G)):
  b=G==g
  def fit(x):
@@ -76,6 +84,7 @@ for g in sorted(set(G)):
   else:
    model=fit(x);p=model(x[b])
   assert np.isfinite(p).all()
+  decompose(g,k,p,T[b])
   e=np.linalg.norm(p-T[b],axis=-1)
   rows.append([g,k,len(e),e.mean(),e[:,:10].mean(),e[:,20:].mean(),e[:,-1].mean()])
  # p is the held-out HAM prediction. The file order is lexical, so use trial numbers.
@@ -87,13 +96,19 @@ for g in sorted(set(G)):
     subset=A[b]==a if a else np.ones(len(trial),bool)
     support=subset&(trial<100+k)
     adj[subset]+=(T[b][support]-p[support]).sum(0)/(4+support.sum())
+   if k==20 or (k==0 and split=='side'):
+    q=trial>=140
+    decompose(g,str(k)+split,adj[q],T[b][q])
    err=np.linalg.norm(adj-T[b],axis=-1).mean((1,2))
    adapt.append([g,k,split,err[trial>=140].mean(),err[trial>=320].mean()])
  # Show the first available held-out trial for each action in chronological order
  for a in [-1,1]:
-  i=np.flatnonzero(b&(A==a))[0]
+  ids=np.flatnonzero(b&(A==a));i=ids[np.argmin(D.index.get_level_values(1).values[ids])]
   pair=[model(np.c_[H[i:i+1],np.array([j]),M[i:i+1]])[0].round(1).tolist() for j in [1,-1]]
   demo.append([g,int(keys[i][1]),a,W[i].round(1).tolist(),*pair])
+sp=pd.DataFrame(spatial,columns=['vp','model','period','centroid','centered','edge'])
+sp.to_csv(O/'spatial.csv',index=False)
+print(sp.groupby(['model','period'])[['centroid','centered','edge']].mean())
 cal=pd.DataFrame(adapt,columns=['vp','K','method','fixed','second'])
 cal.to_csv(O/'raw_calibration.csv',index=False)
 print(cal.groupby(['K','method'])[['fixed','second']].mean())
