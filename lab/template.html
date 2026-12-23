@@ -21,7 +21,7 @@
 <section><h2>数据范围 · 6,160 次记录</h2><p>每人两场，每场排除前 100 球热身。3,360 个正式位置中，vp1 第 328 号缺测，保留 3,359 球，击中率 46.38%。发球速度固定，行动只有左右两个方向。</p>
 <div id="stats"></div><p>偏置阶段按此前最多 20 球的多数方向分组，每场重置。下表各模型均未读取当前结果或原始条件标签。</p></section>
 <section id="metrics"><h2>01 + 03　从当前运动到跨球适应</h2><p>横向重心转移 MAE，cm，越低越好。按球员等权，短段为 5–200 ms，长段为 505–1,000 ms。</p><div class="scroll" id="motion"></div>
-<p>只在前 200 ms，历史序列比仅末帧改善 1.75 cm。加入发球方向几乎没有额外收益。后半秒方向与此前发球分布都提供信息。多尺度模型未胜过单独 20 球窗口。</p>
+<p>只在前 200 ms，历史序列比仅末帧改善 1.75 cm。加入发球方向几乎没有额外收益。后半秒方向与此前发球分布都提供信息。多尺度模型未胜过单独 20 球窗口。</p><p><strong>是否只是认出了分布？</strong> 对后 1,680 个稳定偏置试次，用偏置首块频率固定预测，MAE 为 27.22 cm。再加入滚动历史为 27.15 cm，改善的球员重采样区间为 −0.06 至 0.17 cm。尚无稳定的逐球适应证据。</p>
 <details><summary>数据泄漏与稳健性</summary>作者的 99 帧平滑可能跨越发球时刻。把输入截到 −100 ms 后，方向仍使全段 MAE 从 31.21 降至 29.52 cm，但仍无法完全隔绝平滑。额外控制场次、试次和阶段后，20 球历史仍改善 0.98 cm。</details></section>
 <div class="grid"><section><h2>02　难度估计</h2><div class="row"><select id="task" aria-label="难度指标"><option value="hit">击中球</option><option value="correct">正确启动方向</option><option value="onset">横向启动时间</option></select></div><div id="difficulty"></div><p>方向匹配度为当前方向乘以近期方向均值。简单匹配度胜过完整模型。启动时间有负值，限定 0–1 秒只剩 2,245 球，仅作敏感性分析。</p></section>
 <section><h2>04　未见球员的少样本校准</h2><div id="few"></div><p>用首场前 K 球按发球侧修正平均残差。固定查询集为首场偏置段与第二场正式球。跨场列仅评估第二场。5 球已有效，10 球出现小幅回退。</p></section></div>
@@ -29,7 +29,7 @@
 <footer><a href="https://link.springer.com/article/10.1007/s00221-026-07288-9">原论文</a>　<a href="https://zenodo.org/records/18683813">Zenodo</a>　<a href="https://github.com/ispw-unibe-ch/continuous_decision-making_under_uncertainty_in_tennis">作者数据与 R 代码</a></footer></main>
 <script>
 const D=/*DATA*/,P=/*POSE*/,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2),side=a=>a===1?'左':'右';
-el('status').textContent='✓ HPC4 复跑　✓ 五项初测　'+(P?'✓ 骨架复核完成':'◌ 骨架复核进行中');
+el('status').textContent='✓ HPC4 复跑　✓ 五项初测　'+(P?(P.players===13?'✓ 骨架复核完成':'◌ 骨架子样本 · '+P.players+' 人，继续下载中'):'◌ 骨架复核进行中');
 function table(id,heads,rows,best=-1){el(id).innerHTML='<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===best?'best':'')+'">'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
 const names={mean:'训练均值',hold:'保持末帧',velocity:'匀速',last:'仅末帧回归',A:'方向 A',H:'历史 H',HA:'H + A',HA1:'再加上球',HA5:'再加近 5 球',HA20:'再加近 20 球',HAM:'再加 1/5/20 球',full:'完整含交互',opposite:'输入相反方向',lag1:'匹配度 1',lag5:'匹配度 5',lag20:'匹配度 20',freq:'方向与频率'};
 table('motion',['输入','全段','短段','长段','末点'],Object.keys(names).slice(0,13).map(k=>[names[k],...['MAE','first200','late','end'].map(c=>fmt(D.motion[k][c]))]),9);
@@ -64,6 +64,6 @@ function pose(){
 }
 if(P){el('poseblock').hidden=false;el('rawinfo').textContent=P.players+' 名同名球员，'+P.n+' 球。采用文件内固定帧 600 截断，非发球零点。显示 X–Z 投影，连线按点位推定。误差为 21 点三维平均欧氏距离，原文件坐标单位。';
  el('posecase').innerHTML=P.demo.map(([v,t,a],i)=>'<option value="'+i+'">'+v+' · #'+t+' · '+side(a)+'</option>').join('');el('posecase').onchange=el('frame').oninput=pose;pose();
- table('rawtable',['模型','MPJPE','前 10 步','后 14 步'],['hold','A','pose','H','HA','HAM'].map(k=>[({pose:'单帧',HAM:'H + A + 近20球'})[k]||names[k],...['MPJPE','early','late'].map(m=>fmt(P.results[k][m]))]))}
+ table('rawtable',['模型','MPJPE','前 10 步','后 14 步'],['hold','A','pose','H','poseA','HA','HAM'].map(k=>[({pose:'单帧',poseA:'单帧 + A',HAM:'H + A + 近20球'})[k]||names[k],...['MPJPE','early','late'].map(m=>fmt(P.results[k][m]))]))}
 window.onresize=()=>{draw();pose()};
 </script></html>

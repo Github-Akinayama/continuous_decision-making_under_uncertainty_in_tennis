@@ -1,0 +1,4 @@
+out/
+*.log
+slurm-*
+__pycache__/
